@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Tools</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- PDF-Lib for PDF manipulation -->
+    <script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #374151;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .dark-mode {
+            background-color: #1c2a2a;
+            color: #e2e8f0;
+        }
+
+        .dark-mode .bg-white {
+            background-color: #253535;
+        }
+        
+        .dark-mode .bg-gray-100 {
+            background-color: #304242;
+        }
+        
+        .dark-mode .text-gray-600 {
+            color: #e2e8f0; /* Changed for better visibility in dark mode */
+        }
+
+        .dark-mode .text-gray-700 {
+            color: #e2e8f0;
+        }
+
+        .dark-mode .text-gray-500 {
+            color: #9ca3af;
+        }
+
+        .dark-mode .text-gray-900 {
+            color: #e2e8f0;
+        }
+
+        .dark-mode .border-gray-300 {
+            border-color: #4b5563;
+        }
+        
+        .dark-mode .bg-gray-50 {
+            background-color: #2b3939;
+        }
+
+        .dark-mode .drag-area {
+            border-color: #4b5563;
+            background-color: #2b3939;
+        }
+
+        .dark-mode .drag-area.active {
+            border-color: #34d399;
+            background-color: #3a5c5c;
+        }
+        
+        .dark-mode .text-gray-400 {
+            color: #94a3b8;
+        }
+        
+        .dark-mode .rounded-lg {
+            border-color: #4b5563;
+        }
+
+        .dark-mode .divide-gray-200 {
+            border-color: #4b5563;
+        }
+
+        .dark-mode .hover\:text-green-600:hover { /* Updated to green */
+            color: #34d399;
+        }
+
+        .dark-mode .bg-green-600 { /* Updated to green */
+            background-color: #34d399;
+        }
+        
+        .dark-mode .hover\:bg-green-700:hover { /* Updated to green */
+            background-color: #22c55e;
+        }
+
+        .drag-area {
+            border: 2px dashed #cbd5e1;
+            background-color: #f8fafc;
+            transition: all 0.2s ease-in-out;
+        }
+        .drag-area.active {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #34d399;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(24px);
+        }
+
+        .dark-mode .slider {
+            background-color: #555;
+        }
+
+        .dark-mode input:checked + .slider {
+            background-color: #34d399;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-2xl bg-white rounded-xl shadow-2xl overflow-hidden p-8 relative">
+        <!-- Dark Mode Toggle -->
+        <div class="absolute top-4 right-4">
+            <label class="switch">
+                <input type="checkbox" id="dark-mode-toggle">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <h1 class="text-3xl font-bold text-center mb-6">PDF Tools</h1>
+        
+        <!-- Tool Navigation Menu -->
+        <div class="flex flex-wrap justify-center bg-gray-100 rounded-lg p-1 mb-8">
+            <button id="appender-tab" class="px-4 sm:px-6 py-2 rounded-md font-medium text-white bg-green-600 transition-colors duration-200 flex-1 sm:flex-none">
+                File Appender
+            </button>
+            <button id="merger-tab" class="px-4 sm:px-6 py-2 rounded-md font-medium text-gray-600 hover:text-green-600 transition-colors duration-200 flex-1 sm:flex-none">
+                PDF Merger
+            </button>
+            <button id="placer-tab" class="px-4 sm:px-6 py-2 rounded-md font-medium text-gray-600 hover:text-green-600 transition-colors duration-200 flex-1 sm:flex-none">
+                Item Placer
+            </button>
+        </div>
+
+        <!-- File Appender Tool Section -->
+        <div id="appender-section">
+            <h2 class="text-2xl font-semibold mb-6 text-center">Append Image to PDF</h2>
+            
+            <div class="space-y-6">
+                <!-- PDF File Input -->
+                <div class="relative w-full">
+                    <label for="pdf-input" class="block text-sm font-medium mb-2">Select a PDF file:</label>
+                    <input type="file" id="pdf-input" accept=".pdf" class="block w-full text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 focus:outline-none focus:border-green-500" />
+                </div>
+                
+                <!-- Image File Input -->
+                <div class="relative w-full">
+                    <label for="image-input" class="block text-sm font-medium mb-2">Select an image to append:</label>
+                    <input type="file" id="image-input" accept="image/*" class="block w-full text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 focus:outline-none focus:border-green-500" />
+                </div>
+                
+                <!-- Position Selection -->
+                <div class="relative w-full">
+                    <label class="block text-sm font-medium mb-2">Image Position:</label>
+                    <div class="flex justify-center bg-gray-100 rounded-lg p-1">
+                        <button id="footer-btn" class="px-6 py-2 rounded-md font-medium text-white bg-green-600 transition-colors duration-200">
+                            Footer
+                        </button>
+                        <button id="header-btn" class="px-6 py-2 rounded-md font-medium text-gray-600 hover:text-green-600 transition-colors duration-200">
+                            Header
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Process Button -->
+                <button id="process-button" class="w-full px-6 py-3 bg-green-600 text-white font-bold rounded-lg shadow-lg hover:bg-green-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                    Process & Download PDF
+                </button>
+                
+                <!-- Status and Download Link -->
+                <div class="mt-6 min-h-[80px] flex flex-col items-center justify-start space-y-2">
+                    <div id="appender-status" class="text-center text-gray-600"></div>
+                    <a id="appender-download-link" class="hidden w-full text-center px-6 py-3 bg-green-500 text-white font-bold rounded-lg shadow-lg hover:bg-green-600 transition-colors duration-200" href="#" download="processed_pdf.pdf">
+                        Download Processed PDF
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- PDF Merger Tool Section -->
+        <div id="merger-section" class="hidden">
+            <h2 class="text-2xl font-semibold mb-6 text-center">Merge PDF Files</h2>
+            <div class="space-y-6">
+                <!-- Drag and Drop Area -->
+                <div id="drop-area" class="drag-area flex flex-col items-center justify-center p-6 rounded-lg cursor-pointer h-48">
+                    <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-4"></i>
+                    <p class="text-center">Drag & drop your PDF files here or click to select.</p>
+                    <input type="file" id="merger-file-input" class="hidden" multiple accept=".pdf">
+                </div>
+                
+                <!-- Uploaded Files List -->
+                <div id="file-list-container" class="space-y-2 max-h-48 overflow-y-auto hidden">
+                    <h3 class="text-lg font-medium">Uploaded Files:</h3>
+                    <ul id="file-list" class="divide-y divide-gray-200 rounded-lg border border-gray-200">
+                    </ul>
+                </div>
+
+                <!-- Process Button -->
+                <button id="merge-button" class="w-full px-6 py-3 bg-green-600 text-white font-bold rounded-lg shadow-lg hover:bg-green-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                    Process & Download Merged PDF
+                </button>
+                
+                <!-- Status and Download Link -->
+                <div class="mt-6 min-h-[80px] flex flex-col items-center justify-start space-y-2">
+                    <div id="merger-status" class="text-center text-gray-600"></div>
+                    <a id="merger-download-link" class="hidden w-full text-center px-6 py-3 bg-green-500 text-white font-bold rounded-lg shadow-lg hover:bg-green-600 transition-colors duration-200" href="#" download="merged_pdf.pdf">
+                        Download Merged PDF
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Item Placer Tool Section -->
+        <div id="placer-section" class="hidden">
+            <h2 class="text-2xl font-semibold mb-6 text-center">Place Image on PDF</h2>
+            
+            <div class="space-y-6">
+                <!-- PDF and Image Inputs -->
+                <div class="grid sm:grid-cols-2 gap-4">
+                    <div class="relative w-full">
+                        <label for="placer-pdf-input" class="block text-sm font-medium mb-2">Select a PDF:</label>
+                        <input type="file" id="placer-pdf-input" accept=".pdf" class="block w-full text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 focus:outline-none focus:border-green-500" />
+                    </div>
+                    <div class="relative w-full">
+                        <label for="placer-image-input" class="block text-sm font-medium mb-2">Select an image:</label>
+                        <input type="file" id="placer-image-input" accept="image/*" class="block w-full text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 focus:outline-none focus:border-green-500" />
+                    </div>
+                </div>
+                
+                <!-- Size Slider -->
+                <div id="size-slider-container" class="relative w-full hidden">
+                    <label for="size-slider" class="block text-sm font-medium mb-2">
+                        Image Size: <span id="size-value">50</span>%
+                    </label>
+                    <input type="range" id="size-slider" min="10" max="100" value="50" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                </div>
+
+                <!-- Canvas and Message Area -->
+                <div class="relative w-full p-4 border border-gray-300 rounded-lg bg-gray-50 flex flex-col items-center">
+                    <canvas id="pdf-canvas" class="w-full border border-gray-400 rounded-lg shadow-md"></canvas>
+                    <div id="placer-status" class="text-center text-gray-600 min-h-[20px] mt-4">
+                        Select your files to begin.
+                    </div>
+                </div>
+
+                <!-- Process Button -->
+                <button id="placer-button" class="w-full px-6 py-3 bg-green-600 text-white font-bold rounded-lg shadow-lg hover:bg-green-700 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                    Process & Download PDF
+                </button>
+                
+                <!-- Status and Download Link -->
+                <div class="mt-6 min-h-[80px] flex flex-col items-center justify-start space-y-2">
+                    <div id="placer-status-message" class="text-center text-gray-600"></div>
+                    <a id="placer-download-link" class="hidden w-full text-center px-6 py-3 bg-green-500 text-white font-bold rounded-lg shadow-lg hover:bg-green-600 transition-colors duration-200" href="#" download="processed_pdf.pdf">
+                        Download Processed PDF
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-8 text-center text-gray-500 text-sm">
+            This tool is built and maintained by Manguele Edmilson.
+        </footer>
+    </div>
+
+    <script src="https://unpkg.com/pdfjs-dist@2.10.377/build/pdf.js"></script>
+    <script>
+        const { PDFDocument } = PDFLib;
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@2.10.377/build/pdf.worker.js';
+
+        // Tabs and Sections
+        const appenderTab = document.getElementById('appender-tab');
+        const mergerTab = document.getElementById('merger-tab');
+        const placerTab = document.getElementById('placer-tab');
+        const appenderSection = document.getElementById('appender-section');
+        const mergerSection = document.getElementById('merger-section');
+        const placerSection = document.getElementById('placer-section');
+
+        // Dark Mode
+        const darkModeToggle = document.getElementById('dark-mode-toggle');
+
+        // File Appender Elements
+        const pdfInput = document.getElementById('pdf-input');
+        const imageInput = document.getElementById('image-input');
+        const processButton = document.getElementById('process-button');
+        const appenderStatus = document.getElementById('appender-status');
+        const appenderDownloadLink = document.getElementById('appender-download-link');
+        const footerBtn = document.getElementById('footer-btn');
+        const headerBtn = document.getElementById('header-btn');
+        let appendPosition = 'footer';
+
+        // PDF Merger Elements
+        const dropArea = document.getElementById('drop-area');
+        const mergerFileInput = document.getElementById('merger-file-input');
+        const fileListContainer = document.getElementById('file-list-container');
+        const fileList = document.getElementById('file-list');
+        const mergeButton = document.getElementById('merge-button');
+        const mergerStatus = document.getElementById('merger-status');
+        const mergerDownloadLink = document.getElementById('merger-download-link');
+        let uploadedFiles = [];
+
+        // Item Placer Elements
+        const placerPdfInput = document.getElementById('placer-pdf-input');
+        const placerImageInput = document.getElementById('placer-image-input');
+        const pdfCanvas = document.getElementById('pdf-canvas');
+        const placerButton = document.getElementById('placer-button');
+        const placerStatus = document.getElementById('placer-status');
+        const placerDownloadLink = document.getElementById('placer-download-link');
+        const sizeSliderContainer = document.getElementById('size-slider-container');
+        const sizeSlider = document.getElementById('size-slider');
+        const sizeValue = document.getElementById('size-value');
+        let selectedCoordinates = null;
+        let pdfBytes = null;
+        let imageBytes = null;
+
+        // --- Dark Mode Logic ---
+        function applyDarkMode(isDark) {
+            if (isDark) {
+                document.body.classList.add('dark-mode');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                document.body.classList.remove('dark-mode');
+                localStorage.setItem('theme', 'light');
+            }
+        }
+
+        // Check for saved theme preference on load
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'dark') {
+            darkModeToggle.checked = true;
+            applyDarkMode(true);
+        } else {
+            darkModeToggle.checked = false;
+            applyDarkMode(false);
+        }
+
+        // Toggle dark mode on switch change
+        darkModeToggle.addEventListener('change', () => {
+            applyDarkMode(darkModeToggle.checked);
+        });
+
+
+        // Function to switch tabs
+        function switchTab(activeTab, ...inactiveTabs) {
+            const allTabs = [appenderTab, mergerTab, placerTab];
+            const allSections = [appenderSection, mergerSection, placerSection];
+
+            allTabs.forEach(tab => {
+                tab.className = "px-4 sm:px-6 py-2 rounded-md font-medium text-gray-600 hover:text-green-600 transition-colors duration-200 flex-1 sm:flex-none";
+            });
+            activeTab.className = "px-4 sm:px-6 py-2 rounded-md font-medium text-white bg-green-600 transition-colors duration-200 flex-1 sm:flex-none";
+            
+            allSections.forEach(section => section.classList.add('hidden'));
+            
+            if (activeTab === appenderTab) appenderSection.classList.remove('hidden');
+            else if (activeTab === mergerTab) mergerSection.classList.remove('hidden');
+            else if (activeTab === placerTab) placerSection.classList.remove('hidden');
+        }
+
+        // Event listeners for tabs
+        appenderTab.addEventListener('click', () => {
+            switchTab(appenderTab, mergerTab, placerTab);
+        });
+
+        mergerTab.addEventListener('click', () => {
+            switchTab(mergerTab, appenderTab, placerTab);
+        });
+
+        placerTab.addEventListener('click', () => {
+            switchTab(placerTab, appenderTab, mergerTab);
+        });
+
+        // Event listeners for position buttons (File Appender)
+        footerBtn.addEventListener('click', () => {
+            appendPosition = 'footer';
+            footerBtn.className = "px-6 py-2 rounded-md font-medium text-white bg-green-600 transition-colors duration-200";
+            headerBtn.className = "px-6 py-2 rounded-md font-medium text-gray-600 hover:text-green-600 transition-colors duration-200";
+        });
+
+        headerBtn.addEventListener('click', () => {
+            appendPosition = 'header';
+            headerBtn.className = "px-6 py-2 rounded-md font-medium text-white bg-green-600 transition-colors duration-200";
+            footerBtn.className = "px-6 py-2 rounded-md font-medium text-gray-600 hover:text-green-600 transition-colors duration-200";
+        });
+
+        // --- File Appender Logic ---
+        processButton.addEventListener('click', async () => {
+            const pdfFile = pdfInput.files[0];
+            const imageFile = imageInput.files[0];
+
+            appenderStatus.textContent = '';
+            appenderDownloadLink.classList.add('hidden');
+            
+            if (!pdfFile || !imageFile) {
+                appenderStatus.textContent = 'Please select both a PDF and an image file.';
+                appenderStatus.classList.add('text-red-500');
+                return;
+            }
+
+            appenderStatus.textContent = 'Processing... Please wait.';
+            appenderStatus.classList.remove('text-red-500');
+            appenderStatus.classList.add('text-gray-600');
+            processButton.disabled = true;
+
+            try {
+                const pdfBytes = await pdfFile.arrayBuffer();
+                const imageBytes = await imageFile.arrayBuffer();
+                const pdfDoc = await PDFDocument.load(pdfBytes);
+                let embeddedImage;
+
+                if (imageFile.type === 'image/jpeg') {
+                    embeddedImage = await pdfDoc.embedJpg(imageBytes);
+                } else if (imageFile.type === 'image/png') {
+                    embeddedImage = await pdfDoc.embedPng(imageBytes);
+                } else {
+                    embeddedImage = await pdfDoc.embedPng(imageBytes);
+                }
+
+                const { width, height } = embeddedImage;
+                const imageHeight = 50; 
+                const imageWidth = (width / height) * imageHeight;
+
+                const pages = pdfDoc.getPages();
+                for (let i = 0; i < pages.length; i++) {
+                    const page = pages[i];
+                    const { width: pageWidth, height: pageHeight } = page.getSize();
+                    const xPosition = (pageWidth / 2) - (imageWidth / 2);
+                    
+                    let yPosition;
+                    if (appendPosition === 'footer') {
+                        yPosition = 30; // 30 units from the bottom
+                    } else {
+                        yPosition = pageHeight - imageHeight - 30; // 30 units from the top
+                    }
+
+                    page.drawImage(embeddedImage, {
+                        x: xPosition,
+                        y: yPosition,
+                        width: imageWidth,
+                        height: imageHeight,
+                    });
+                }
+
+                const modifiedPdfBytes = await pdfDoc.save();
+                const blob = new Blob([modifiedPdfBytes], { type: 'application/pdf' });
+                const url = URL.createObjectURL(blob);
+
+                appenderDownloadLink.href = url;
+                appenderDownloadLink.classList.remove('hidden');
+                appenderStatus.textContent = 'PDF successfully processed!';
+                appenderStatus.classList.remove('text-red-500');
+                appenderStatus.classList.add('text-green-600');
+
+            } catch (error) {
+                console.error("Error processing PDF:", error);
+                appenderStatus.textContent = 'An error occurred during processing. Please try again.';
+                appenderStatus.classList.add('text-red-500');
+            } finally {
+                processButton.disabled = false;
+            }
+        });
+
+        // --- PDF Merger Logic ---
+        
+        // Drag and Drop Handlers
+        dropArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropArea.classList.add('active');
+        });
+
+        dropArea.addEventListener('dragleave', () => {
+            dropArea.classList.remove('active');
+        });
+
+        dropArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropArea.classList.remove('active');
+            const files = e.dataTransfer.files;
+            handleFiles(files);
+        });
+
+        dropArea.addEventListener('click', () => {
+            mergerFileInput.click();
+        });
+
+        mergerFileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+        
+        function handleFiles(files) {
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                if (file.type === 'application/pdf') {
+                    uploadedFiles.push(file);
+                    addFileToList(file);
+                }
+            }
+            if (uploadedFiles.length > 0) {
+                fileListContainer.classList.remove('hidden');
+            }
+        }
+
+        function addFileToList(file) {
+            const li = document.createElement('li');
+            li.className = 'flex items-center justify-between p-3 bg-white rounded-lg shadow-sm';
+            
+            const fileNameSpan = document.createElement('span');
+            fileNameSpan.className = 'text-gray-700 truncate';
+            fileNameSpan.textContent = file.name;
+            
+            const removeBtn = document.createElement('button');
+            removeBtn.className = 'text-red-500 hover:text-red-700 ml-2';
+            removeBtn.innerHTML = '<i class="fas fa-trash-alt"></i>';
+            removeBtn.title = 'Remove file';
+            removeBtn.addEventListener('click', () => {
+                const index = uploadedFiles.indexOf(file);
+                if (index > -1) {
+                    uploadedFiles.splice(index, 1);
+                    li.remove();
+                }
+                if (uploadedFiles.length === 0) {
+                    fileListContainer.classList.add('hidden');
+                }
+            });
+
+            li.appendChild(fileNameSpan);
+            li.appendChild(removeBtn);
+            fileList.appendChild(li);
+        }
+
+        // Merge button click handler
+        mergeButton.addEventListener('click', async () => {
+            mergerStatus.textContent = '';
+            mergerDownloadLink.classList.add('hidden');
+
+            if (uploadedFiles.length < 2) {
+                mergerStatus.textContent = 'Please select at least two PDF files to merge.';
+                mergerStatus.classList.add('text-red-500');
+                return;
+            }
+
+            mergerStatus.textContent = 'Merging PDFs... Please wait.';
+            mergerStatus.classList.remove('text-red-500');
+            mergerStatus.classList.add('text-gray-600');
+            mergeButton.disabled = true;
+
+            try {
+                const mergedPdf = await PDFDocument.create();
+                for (const file of uploadedFiles) {
+                    const fileBytes = await file.arrayBuffer();
+                    const pdf = await PDFDocument.load(fileBytes);
+                    const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
+                    copiedPages.forEach(page => mergedPdf.addPage(page));
+                }
+
+                const mergedPdfBytes = await mergedPdf.save();
+                const blob = new Blob([mergedPdfBytes], { type: 'application/pdf' });
+                const url = URL.createObjectURL(blob);
+
+                mergerDownloadLink.href = url;
+                mergerDownloadLink.classList.remove('hidden');
+                mergerStatus.textContent = 'PDFs successfully merged!';
+                mergerStatus.classList.remove('text-red-500');
+                mergerStatus.classList.add('text-green-600');
+
+            } catch (error) {
+                console.error("Error merging PDFs:", error);
+                mergerStatus.textContent = 'An error occurred during merging. Please try again.';
+                mergerStatus.classList.add('text-red-500');
+            } finally {
+                mergeButton.disabled = false;
+            }
+        });
+
+        // --- Item Placer Logic ---
+        sizeSlider.addEventListener('input', (e) => {
+            sizeValue.textContent = e.target.value;
+        });
+
+        placerPdfInput.addEventListener('change', async (e) => {
+            if (e.target.files.length === 0) return;
+            selectedCoordinates = null;
+            placerStatus.textContent = 'PDF loaded. Please select an image.';
+            placerStatus.classList.remove('text-red-500');
+            sizeSliderContainer.classList.add('hidden');
+
+            const file = e.target.files[0];
+            pdfBytes = await file.arrayBuffer();
+            renderPdfPage(pdfBytes);
+        });
+
+        placerImageInput.addEventListener('change', async (e) => {
+            if (e.target.files.length === 0) return;
+            const file = e.target.files[0];
+            imageBytes = await file.arrayBuffer();
+            placerStatus.textContent = 'click on the position where you want the image to be placed';
+        });
+
+        pdfCanvas.addEventListener('click', (e) => {
+            if (!pdfBytes || !imageBytes) {
+                placerStatus.textContent = 'Please load both a PDF and an image first.';
+                placerStatus.classList.add('text-red-500');
+                return;
+            }
+
+            const rect = pdfCanvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            const scaleX = pdfCanvas.width / rect.width;
+            const scaleY = pdfCanvas.height / rect.height;
+
+            selectedCoordinates = {
+                x: x * scaleX,
+                y: y * scaleY
+            };
+            
+            const context = pdfCanvas.getContext('2d');
+            renderPdfPage(pdfBytes, selectedCoordinates);
+            
+            placerStatus.textContent = 'Position selected! Use the slider below to set the size, then click "Process & Download PDF" to continue.';
+            placerStatus.classList.remove('text-red-500');
+            sizeSliderContainer.classList.remove('hidden');
+        });
+
+        async function renderPdfPage(pdfBytes, coords = null) {
+            const loadingTask = pdfjsLib.getDocument({ data: pdfBytes });
+            const pdf = await loadingTask.promise;
+            const page = await pdf.getPage(1);
+            
+            const viewport = page.getViewport({ scale: 1.0 });
+            
+            const canvasContext = pdfCanvas.getContext('2d');
+            pdfCanvas.height = viewport.height;
+            pdfCanvas.width = viewport.width;
+
+            const renderContext = {
+                canvasContext: canvasContext,
+                viewport: viewport
+            };
+            await page.render(renderContext).promise;
+
+            if (coords) {
+                canvasContext.beginPath();
+                canvasContext.arc(coords.x, coords.y, 5, 0, 2 * Math.PI);
+                canvasContext.fillStyle = 'red';
+                canvasContext.fill();
+            }
+        }
+
+        placerButton.addEventListener('click', async () => {
+            placerStatus.textContent = '';
+            placerDownloadLink.classList.add('hidden');
+
+            if (!pdfBytes || !imageBytes || !selectedCoordinates) {
+                placerStatus.textContent = 'Please select a PDF and an image, then click to set the position.';
+                placerStatus.classList.add('text-red-500');
+                return;
+            }
+
+            placerStatus.textContent = 'Processing... Please wait.';
+            placerStatus.classList.remove('text-red-500');
+            placerStatus.classList.add('text-gray-600');
+            placerButton.disabled = true;
+
+            try {
+                const pdfDoc = await PDFDocument.load(pdfBytes);
+                let embeddedImage;
+
+                if (placerImageInput.files[0].type === 'image/jpeg') {
+                    embeddedImage = await pdfDoc.embedJpg(imageBytes);
+                } else if (placerImageInput.files[0].type === 'image/png') {
+                    embeddedImage = await pdfDoc.embedPng(imageBytes);
+                } else {
+                    embeddedImage = await pdfDoc.embedPng(imageBytes);
+                }
+
+                const { width, height } = embeddedImage;
+                const imageScale = sizeSlider.value / 100;
+                const imageWidth = width * imageScale;
+                const imageHeight = height * imageScale;
+
+                const pages = pdfDoc.getPages();
+                for (let i = 0; i < pages.length; i++) {
+                    const page = pages[i];
+                    const { width: pageWidth, height: pageHeight } = page.getSize();
+                    
+                    const normalizedX = selectedCoordinates.x / pdfCanvas.width;
+                    const normalizedY = 1 - (selectedCoordinates.y / pdfCanvas.height); // PDF Y-axis is inverted
+
+                    const x = (normalizedX * pageWidth) - (imageWidth / 2);
+                    const y = (normalizedY * pageHeight) - (imageHeight / 2);
+                    
+                    page.drawImage(embeddedImage, {
+                        x: x,
+                        y: y,
+                        width: imageWidth,
+                        height: imageHeight,
+                    });
+                }
+
+                const modifiedPdfBytes = await pdfDoc.save();
+                const blob = new Blob([modifiedPdfBytes], { type: 'application/pdf' });
+                const url = URL.createObjectURL(blob);
+
+                placerDownloadLink.href = url;
+                placerDownloadLink.classList.remove('hidden');
+                placerStatus.textContent = 'PDF successfully processed!';
+                placerStatus.classList.remove('text-red-500');
+                placerStatus.classList.add('text-green-600');
+
+            } catch (error) {
+                console.error("Error processing PDF:", error);
+                placerStatus.textContent = 'An error occurred during processing. Please try again.';
+                placerStatus.classList.add('text-red-500');
+            } finally {
+                placerButton.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
